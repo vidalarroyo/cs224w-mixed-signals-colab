@@ -39,7 +39,7 @@ What it then does:
 | `prepared.pkl` | the frozen graph (10,417 artists, 335,378 DJ links, 106,674 listener links) and the frozen evaluation protocol |
 | `core/R-GCN/{A,B,C}/*/best.pt` | the 15 selected checkpoints: three conditions × five seeds |
 | `pipeline/*.py` | the six frozen pipeline sources the notebook imports |
-| `results/` | every frozen result table and training curve behind the blog post |
+| `results/` | every frozen result table and training curve from the baseline experiment (not the integration arms -- those are in `integration-repro-v2`) |
 | `MANIFEST.sha256` | a SHA-256 for each of the above |
 
 Nothing else is in it: no credentials, no personal data, no raw source dumps.
@@ -49,7 +49,7 @@ Nothing else is in it: no credentials, no personal data, no raw source dumps.
 > **Scope — read this before the table.** The notebook above reproduces the **frozen
 > baseline experiment only**: 15 checkpoints, R-GCN conditions A / B / C × seeds 0–4.
 > **It reproduces none of the results in this section.** They come from a separate
-> package, [`integration-repro-v1`](https://github.com/vidalarroyo/cs224w-mixed-signals-colab/releases/tag/integration-repro-v1),
+> package, [`integration-repro-v2`](https://github.com/vidalarroyo/cs224w-mixed-signals-colab/releases/tag/integration-repro-v2),
 > described below. The table here is a summary, not something the notebook computes.
 
 Three extensions were built on top of the baseline — negative sampling and curriculum
@@ -78,13 +78,20 @@ not simply more training; that control did not improve on the baseline.
 
 ### The integration reproduction package
 
-[`Integration_Repro_v1.zip`](https://github.com/vidalarroyo/cs224w-mixed-signals-colab/releases/download/integration-repro-v1/Integration_Repro_v1.zip)
-— 53.1 MB, 86 files, SHA-256 `ee609ac774e780fbe994aaa07d01cb5c5064c99fff9c6ec4a01daf105aa2479b`.
+[`Integration_Repro_v2.zip`](https://github.com/vidalarroyo/cs224w-mixed-signals-colab/releases/download/integration-repro-v2/Integration_Repro_v2.zip)
+— 53.2 MB, 86 files, SHA-256 `26c7981c3e9dae6516632139079c0f5c416ae6932a72dc04aaeafea6e6415e75`.
 
 ```
-unzip Integration_Repro_v1.zip -d integration_repro
+unzip Integration_Repro_v2.zip -d integration_repro
 cd integration_repro && python3 reproduce.py
 ```
+
+v2 is v1 with a stricter `reproduce.py` and a corrected README. Every checkpoint, table and
+hash inside it is byte-identical to v1; what changed is that the script now refuses an
+unrecognised `--arm` instead of reporting success for work it skipped, fails if it compared
+nothing, and checks all thirteen stored test metrics per run rather than Recall@50 alone.
+[`integration-repro-v1`](https://github.com/vidalarroyo/cs224w-mixed-signals-colab/releases/tag/integration-repro-v1) stays published with its original
+hash; it was not rebuilt or replaced.
 
 | In the package | What it is |
 |---|---|
@@ -112,11 +119,13 @@ HitRate@50 and the popularity thirds) are recomputed as a side effect and ship i
 *during* training and cannot be recovered from a checkpoint, so the step-matched control's
 update counts are recorded rather than recomputed.
 
-**The two releases are both kept, and neither replaces the other.** `bundle-v2` is the
-frozen baseline experiment and keeps the SHA-256 the blog post and the notebook cite;
-`integration-repro-v1` is the three-track integration, which needs different data (Track
-3's raw freeze) and different code (the merged extension). Rebuilding the first to carry
-the second would have invalidated a published hash.
+**Every release is kept, and none replaces another.** `bundle-v2` is the frozen baseline
+experiment and keeps the SHA-256 the blog post and the notebook cite; `integration-repro-v1`
+and `integration-repro-v2` are the three-track integration, which needs different data
+(Track 3's raw freeze) and different code (the merged extension). Rebuilding `bundle-v2` to
+carry the integration would have invalidated a published hash, and so would rewriting v1 in
+place — which is why the script fix shipped as v2 rather than as a new upload under the old
+tag.
 
 ## Data sources
 
@@ -131,13 +140,13 @@ All four were frozen on 6 November 2026 with a SHA-256 recorded for every file.
 
 ## What is not here
 
-This repository is the submission artifact only: one notebook and two data releases. The research repository —
+This repository is the submission artifact only: one notebook and the data releases listed above. The research repository —
 raw data fetchers, tuning runs, figure scripts, drafts — stays private and is not needed to run anything here.
 
 Every file needed to **prepare** the graph, **train** a model and **evaluate** it is public: `pipeline/graph.py`
 (preparation), `pipeline/train.py` and `pipeline/models.py` (training), `pipeline/protocol.py` (the frozen split
-and the metrics) ship inside both releases, and the extension that produced the integration ships inside
-`integration-repro-v1`.
+and the metrics) ship inside every release, and the extension that produced the integration ships inside
+`integration-repro-v1` and `integration-repro-v2`.
 
 ## Provenance, including one documented gap
 
