@@ -44,6 +44,63 @@ What it then does:
 
 Nothing else is in it: no credentials, no personal data, no raw source dumps.
 
+## Three extensions, integrated
+
+The notebook above reproduces the **frozen baseline experiment**. Three extensions were
+then built on top of it — negative sampling and curriculum (Track 1), model and optimizer
+(Track 2), data cleaning (Track 3) — and merged into one codebase, extension `0.3.0`,
+which supports all three tracks' selected settings at once.
+
+| track | selected setting | validation Recall@50 | test Recall@50 |
+|---|---|---:|---:|
+| 1 — negative sampling | **uniform** (no consistent ordering benefit detected) | 0.26589 | 0.22623 |
+| 2 — model and optimizer | lr 1e-3, weight decay 1e-3, 2 steps/epoch | 0.28097 | 0.24331 |
+| 3 — data cleaning | transform `c1x_c3x_k20` | 0.29188 | 0.25113 |
+| **all three together** | Track 1 uniform + Track 2 + Track 3 | **0.29868** | **0.26171** |
+
+Means over seeds 0–4. The full integration beats the baseline by **3.55 percentage points
+of test Recall@50, positive in 5 of 5 paired seeds**. Because Track 1's selected setting
+*is* uniform sampling, which is the baseline, the "Track 2 + 3" configuration **is** all
+three tracks' selected settings — there is no separate fourth arm to run.
+
+The winner was chosen on **validation alone**, under a rule fixed in writing before any run
+started, and frozen before the test split was read. Test was then scored **once**, from the
+checkpoints validation had already picked, with no retraining. A fifth arm ran the baseline
+at twice the optimizer updates and nothing else changed, to check that Track 2's gain was
+not simply more training; that control did not improve on the baseline.
+
+### The integration reproduction package
+
+[`Integration_Repro_v1.zip`](https://github.com/vidalarroyo/cs224w-mixed-signals-colab/releases/download/integration-repro-v1/Integration_Repro_v1.zip)
+— 53.1 MB, 86 files, SHA-256 `ee609ac774e780fbe994aaa07d01cb5c5064c99fff9c6ec4a01daf105aa2479b`.
+
+```
+unzip Integration_Repro_v1.zip -d integration_repro
+cd integration_repro && python3 reproduce.py
+```
+
+| In the package | What it is |
+|---|---|
+| `shared_analysis/extension/` | the merged extension, `0.3.0` |
+| `extensions/data/`, `extensions/configs/sweeps/` | Track 3's cleaning rules; Track 2's selected settings |
+| `shared_analysis/runs/integration/` | all **25** integration checkpoints with their run records |
+| `data/prepared.pkl`, `data/track3_raw.pkl` | the frozen graph and protocol; Track 3's raw freeze |
+| `pipeline/` | the six frozen sources the extension imports |
+| `shared_analysis/tables/` | the metric tables the package reproduces |
+| `reproduce.py`, `MANIFEST.sha256` | the entry point, and a SHA-256 for every file |
+
+`reproduce.py` rebuilds the graph, applies Track 3's transform where the arm calls for it,
+loads each checkpoint and re-scores validation **and** test. Each checkpoint must reproduce
+its recorded validation score to within 1e-9 before its test score is read — the same guard
+the original scoring used — and the script exits non-zero on any disagreement. All 50
+values reproduce.
+
+**The two releases are both kept, and neither replaces the other.** `bundle-v2` is the
+frozen baseline experiment and keeps the SHA-256 the blog post and the notebook cite;
+`integration-repro-v1` is the three-track integration, which needs different data (Track
+3's raw freeze) and different code (the merged extension). Rebuilding the first to carry
+the second would have invalidated a published hash.
+
 ## Data sources
 
 | Source | Licence |
@@ -57,5 +114,10 @@ All four were frozen on 6 November 2026 with a SHA-256 recorded for every file.
 
 ## What is not here
 
-This repository is the submission artifact only: one notebook and one data bundle. The research repository —
+This repository is the submission artifact only: one notebook and two data releases. The research repository —
 raw data fetchers, tuning runs, figure scripts, drafts — stays private and is not needed to run anything here.
+
+Every file needed to **prepare** the graph, **train** a model and **evaluate** it is public: `pipeline/graph.py`
+(preparation), `pipeline/train.py` and `pipeline/models.py` (training), `pipeline/protocol.py` (the frozen split
+and the metrics) ship inside both releases, and the extension that produced the integration ships inside
+`integration-repro-v1`.
