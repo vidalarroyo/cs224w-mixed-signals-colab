@@ -46,10 +46,15 @@ Nothing else is in it: no credentials, no personal data, no raw source dumps.
 
 ## Three extensions, integrated
 
-The notebook above reproduces the **frozen baseline experiment**. Three extensions were
-then built on top of it — negative sampling and curriculum (Track 1), model and optimizer
-(Track 2), data cleaning (Track 3) — and merged into one codebase, extension `0.3.0`,
-which supports all three tracks' selected settings at once.
+> **Scope — read this before the table.** The notebook above reproduces the **frozen
+> baseline experiment only**: 15 checkpoints, R-GCN conditions A / B / C × seeds 0–4.
+> **It reproduces none of the results in this section.** They come from a separate
+> package, [`integration-repro-v1`](https://github.com/vidalarroyo/cs224w-mixed-signals-colab/releases/tag/integration-repro-v1),
+> described below. The table here is a summary, not something the notebook computes.
+
+Three extensions were built on top of the baseline — negative sampling and curriculum
+(Track 1), model and optimizer (Track 2), data cleaning (Track 3) — and merged into one
+codebase, extension `0.3.0`, which supports all three tracks' selected settings at once.
 
 | track | selected setting | validation Recall@50 | test Recall@50 |
 |---|---|---:|---:|
@@ -58,8 +63,10 @@ which supports all three tracks' selected settings at once.
 | 3 — data cleaning | transform `c1x_c3x_k20` | 0.29188 | 0.25113 |
 | **all three together** | Track 1 uniform + Track 2 + Track 3 | **0.29868** | **0.26171** |
 
-Means over seeds 0–4. The full integration beats the baseline by **3.55 percentage points
-of test Recall@50, positive in 5 of 5 paired seeds**. Because Track 1's selected setting
+Means over seeds 0–4, from the 25 checkpoints in the integration package. A fifth arm, the
+step-matched control, is described below the table rather than shown in it. The full
+integration beats the baseline by **3.55 percentage points of test Recall@50, positive in
+5 of 5 paired seeds**. Because Track 1's selected setting
 *is* uniform sampling, which is the baseline, the "Track 2 + 3" configuration **is** all
 three tracks' selected settings — there is no separate fourth arm to run.
 
@@ -92,8 +99,18 @@ cd integration_repro && python3 reproduce.py
 `reproduce.py` rebuilds the graph, applies Track 3's transform where the arm calls for it,
 loads each checkpoint and re-scores validation **and** test. Each checkpoint must reproduce
 its recorded validation score to within 1e-9 before its test score is read — the same guard
-the original scoring used — and the script exits non-zero on any disagreement. All 50
-values reproduce.
+the original scoring used — and the script exits non-zero on any disagreement.
+
+**Exactly what it asserts:** the **validation and test Recall@50 of all 25 checkpoints**, so
+50 values, each to within 1e-9. All 50 reproduce. The other test metrics (AUC, AP,
+HitRate@50 and the popularity thirds) are recomputed as a side effect and ship in
+`integration_test.json`; the script compares Recall@50, but those were checked too —
+**325 values, 13 metrics × 25 runs, 0 mismatches at 1e-9**.
+
+**What no script re-derives:** the run telemetry in `integration_matrix.json` —
+`mean_optimizer_updates`, `mean_pairs_processed`, `mean_wall_seconds`. Those were recorded
+*during* training and cannot be recovered from a checkpoint, so the step-matched control's
+update counts are recorded rather than recomputed.
 
 **The two releases are both kept, and neither replaces the other.** `bundle-v2` is the
 frozen baseline experiment and keeps the SHA-256 the blog post and the notebook cite;
@@ -121,3 +138,19 @@ Every file needed to **prepare** the graph, **train** a model and **evaluate** i
 (preparation), `pipeline/train.py` and `pipeline/models.py` (training), `pipeline/protocol.py` (the frozen split
 and the metrics) ship inside both releases, and the extension that produced the integration ships inside
 `integration-repro-v1`.
+
+## Provenance, including one documented gap
+
+The integration runs carry their own fingerprints — merged code signature, data hashes and
+protocol fingerprint — in `shared_analysis/tables/integration_provenance.json` inside the
+package, and they reproduce exactly from it.
+
+**Track 2 has no historical selection lock.** Its winning settings were read from
+`extensions/configs/sweeps/winner.json`, which is not a signed lock against the code that
+produced those sweeps, and that branch kept aggregates only — no checkpoints. So Track 2's
+*own historical* sweep result cannot be re-verified from a signature by anyone. This was
+not fabricated and not back-filled.
+
+It is a documented limitation, **not a blocker**: every number in the integration comes
+from the 25 fresh runs in this package, each fingerprinted against the merged code that
+actually ran, and each reproducing to within 1e-9.
